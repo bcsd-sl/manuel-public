@@ -1,4 +1,5 @@
 name: Publier le manuel
+
 on:
   push:
     branches: [main]
@@ -9,43 +10,22 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  prepare:
+  publish:
     runs-on: ubuntu-latest
     permissions:
-      contents: write
-      pages: read
-    steps:
-      - uses: actions/checkout@v4
-      - id: initial
-        run: echo "needed=$([ -f site/index.html ] && echo false || echo true)" >> "$GITHUB_OUTPUT"
-      - uses: actions/setup-node@v4
-        if: steps.initial.outputs.needed == 'true'
-        with:
-          node-version: 24
-      - name: Initialiser le site compilé
-        if: steps.initial.outputs.needed == 'true'
-        run: |
-          git clone --depth 1 https://github.com/bcsd-sl/manuel.git "$RUNNER_TEMP/manuel-source"
-          npm --prefix "$RUNNER_TEMP/manuel-source" ci
-          npm --prefix "$RUNNER_TEMP/manuel-source" run build -- --base /manuel-public/
-          mkdir -p site
-          cp -a "$RUNNER_TEMP/manuel-source/dist/." site/
-          git add -- site/
-          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Publier la première version compilée"
-          git push origin HEAD:main
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: site
-  deploy:
-    needs: prepare
-    runs-on: ubuntu-latest
-    permissions:
+      contents: read
       pages: write
       id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
       - id: deployment
         uses: actions/deploy-pages@v4
